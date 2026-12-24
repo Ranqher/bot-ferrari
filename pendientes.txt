@@ -1,0 +1,28 @@
+Objetivo: Implementar una función en bot.js para vincular eventos de fútbol de MagicMarkets con su fixture.id en API-Football. Si hay una coincidencia única y clara, vincularla automáticamente; si hay varias opciones válidas o duda tras los filtros, enviar botones al bot de Telegram del proyecto para que el usuario elija manualmente.
+1. Instalar librería de similitud de texto
+Instala fastest-levenshtein (o string-similarity) en el proyecto para comparar nombres de equipos.
+2. Crear diccionario de mapeo de ligas (LEAGUE_MAP)
+Crea un objeto constante que relacione la liga de MagicMarkets con el league.id de API-Football (ej. "premier-league": 39, "la-liga": 140, "serie-a": 135, "bundesliga": 78, "ligue-1": 61, "champions-league": 2). Si no existe en el mapa, continuar sin filtrar por liga.
+3. Función de normalización (normalizeTeamName)
+Debe convertir el nombre a minúsculas, quitar acentos/diéresis y eliminar palabras genéricas mediante regex: \b(fc|cf|sc|ac|cd|afc|club|deportivo|real|atletico|united|city|sporting)\b.
+4. Lógica de búsqueda de candidatos (findCandidateFixtures)
+Recibe un evento de MagicMarkets (mmEvent) y los partidos del día de API-Football (afFixtures):
+• Filtro 1 (Hora UTC): Filtrar afFixtures dejando solo partidos con diferencia <= 900 segundos (±15 minutos) respecto a mmEvent.start_time.
+• Filtro 2 (Liga): Si la liga de mmEvent está en LEAGUE_MAP, filtrar por afFixture.league.id === LEAGUE_MAP[mmLeague].
+• Filtro 3 (Puntuación de similitud): Normalizar nombres de local y visitante de ambos lados y calcular el promedio de similitud (score). Filtrar los candidatos con score >= 55% (o que superen el filtro de hora y liga si el nombre difiere mucho), ordenados de mayor a menor similitud.
+5. Resolución automática o selección manual vía Telegram
+• Caso A (Match único y seguro): Si solo hay 1 candidato con similitud >= 75% (o si el primero supera el 85% y el segundo está por debajo de 60%), guardar el cruce automáticamente sin molestar al usuario.
+• Caso B (Múltiples opciones o duda): Si hay más de 1 candidato que cumple los filtros (o ninguno supera el umbral seguro pero hay partidos en esa hora/liga):
+ 1. Marcar el evento como pending_manual_match en la base de datos/caché para no enviar mensajes duplicados en cada ciclo.
+ 2. Enviar un mensaje al chat de Telegram configurado en el bot mostrando el partido de MagicMarkets (Local vs Visitante - Hora UTC) y una lista de botones inline (inline_keyboard) con los candidatos de API-Football (máximo 5 opciones, mostrando Liga | Local vs Visitante | Hora).
+ 3. Cada botón debe llevar un callback_data estructurado, por ejemplo: match_select:<mmEventId>:<afFixtureId> y un botón extra de Ignorar / Ninguno (match_ignore:<mmEventId>).
+6. Listener de respuesta en el bot de Telegram
+Añadir un manejador para callback_query en la instancia actual del bot de Telegram:
+• Al recibir match_select:<mmEventId>:<afFixtureId>, guardar la relación definitiva { magicMarketsEventId, apiFootballFixtureId } en caché/base de datos, quitar el estado pendiente y editar el mensaje de Telegram confirmando: "✅ Vinculado: [Local vs Visitante] (ID: [afFixtureId])".
+• Al recibir match_ignore:<mmEventId>, marcar el evento como ignorado para que no vuelva a preguntar.
+
+Regla anti-colisión para team_aliases:
+• No guardes alias globales solo por el nombre del equipo, ya que clubes distintos comparten nombres cortos (ej. "Inter" para Inter Miami e Inter de Milán).
+• Indexa team_aliases usando el team.id único de API-Football (ej. { "9568": ["inter", "inter miami"], "505": ["inter", "inter milan", "internazionale"] }).
+• Al evaluar un candidato de MagicMarkets contra un partido de API-Football (afFixture), verifica si el nombre normalizado del equipo en MagicMarkets está dentro de la lista de alias guardados para afFixture.teams.home.id o afFixture.teams.away.id.
+• Si el usuario vincula manualmente un partido en Telegram, añade automáticamente el nombre que usa MagicMarkets a la lista de alias de ese team.id específico (evitando duplicados).

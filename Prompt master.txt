@@ -1,0 +1,76 @@
+Aquí tienes tu guía completa de traspaso para seguir trabajando cómodamente desde Visual Studio Code con GitHub Copilot (o ChatGPT), junto con el "Prompt Maestro" para que cualquier asistente entienda tu proyecto al instante sin perder nada de lo construido.
+
+1. Arquitectura Actual de tu Proyecto (bot-ferrari)
+
+Antes de pedirle cambios a Copilot o ChatGPT, ten siempre presente cómo está dividido tu sistema:
+• bot.js (Servidor Principal + Bot de Telegram):
+	• Controla todos los comandos y botones de Telegram (/buscar, /estado, /alertas, /escalera, /misferraris, /limpiar).
+	• Control estricto de cuota API-Football (100 req/día): Solo consulta /fixtures?id=... cada 2 min 15 seg si el partido está en vivo en MagicMarkets (in_running: true), cumple rangos de cuota (Ferrari >= 2.20 o Underdog <= 1.66) y corta automáticamente pasado el minuto 85 (f.finalizado = true).
+	• Expone los endpoints locales (/api/libro, /api/orden, /api/cerrar, /api/mercados/buscar, etc.) para la Mini App.
+• motorReglas.js (Cerebro de Estrategias):
+	• Contiene los 6 escenarios oficiales (0A, 0B, 1A, 1B, 2A, 2B) y la función cumpleStatsProgresivas (xG exigido según goles normales/penal, doble de remates totales, remates a puerta, córners, posesión y 0 tarjetas rojas).
+	• Respeta los checkboxes individuales por partido (f.alertasActivas).
+• public/index.html (Mini App Terminal Multiescalera Pro):
+	• Interfaz móvil estilo libro de órdenes en tiempo real conectado a MagicMarkets.
+	• Gasto de API-Football = 0 (solo consulta estadísticas en vivo si tocas manualmente el botón LIVE en el encabezado).
+• ferraris.json (Base de Datos Local):
+	• Guarda los partidos activos, su magicEventId, lado (LOCAL/VISITA), nivel (NIVEL_1/NIVEL_2_3), checkboxes de alertas, operaciones (ABIERTA/CERRADA) y último marcador/minuto en caché.
+• .env (Credenciales y Túnel):
+	• Guarda TELEGRAM_TOKEN, MI_CHAT_ID, APIFOOTBALL_KEY, MAGIC_HOST, MAGIC_API_KEY y MINIAPP_URL (el enlace temporal de Cloudflare).
+
+2. Cómo trabajar con GitHub Copilot dentro de Visual Studio Code
+
+Copilot tiene una gran ventaja sobre el chat web: puede leer tus archivos directamente y aplicar ediciones sin que tengas que copiar y pegar bloques manualmente.
+1. Abre el panel de Chat de Copilot en VS Code:
+	• Presiona Ctrl + Alt + I (o haz clic en el ícono de chat en la barra lateral/superior de VS Code).
+2. Usa el modo Agent (Agente) o Edit (Edición):
+	• En la parte inferior del chat de Copilot, cambia el selector de modo de Ask a Agent (o Edit).
+	• Con esto, Copilot editará bot.js, motorReglas.js o public/index.html directamente y tú solo tendrás que hacer clic en el botón azul Keep / Aceptar.
+3. Menciona los archivos con #:
+	• Cuando le pidas algo, escribe #bot.js o #motorReglas.js para que lea el código exacto antes de responder.
+4. Regla de oro antes de reiniciar:
+	• Cada vez que Copilot modifique bot.js o motorReglas.js, guarda con Ctrl + S, ve a la Terminal 2, presiona Ctrl + C y ejecuta node bot.js.
+
+3. Equivalentes en ChatGPT (para que te ayude igual o mejor)
+
+Si decides usar ChatGPT (en web o integrado):
+• Qué versión/modelo elegir:
+	• Usa GPT-4o o o3 / o4-mini (en modo Canvas o con la app de escritorio de ChatGPT vinculada a Visual Studio Code, que permite leer tu editor en tiempo real).
+• Cómo darle contexto sin saturarlo:
+	• Nunca le pidas reescribir bot.js entero de golpe (tiene ~900 líneas y se cortará). Pídele siempre "muéstrame únicamente la función exacta que debo reemplazar y dime qué línea va justo encima y debajo".
+
+4. Prompt Maestro (Copia y pega esto al iniciar en Copilot o ChatGPT)
+
+Guarda este texto y pégalo en tu primer mensaje con Copilot o ChatGPT para que adopte exactamente nuestra forma de trabajo y reglas del proyecto:
+CONTEXTO DEL PROYECTO (bot-ferrari):
+Soy principiante en programación y estoy desarrollando un bot de Telegram + Mini App Web en Node.js (bot.js, motorReglas.js, public/index.html, ferraris.json, .env) para trading deportivo en vivo conectado a MagicMarkets API (ejecución de órdenes y cuotas en vivo) y API-Football (estadísticas en vivo).
+REGLAS ESTRICTAS QUE DEBES RESPETAR SIEMPRE:
+1. Ahorro extremo de API-Football (límite 100 peticiones/día): Nunca agregues llamadas automáticas a /fixtures?live=all ni consultas desde public/index.html. La vigilancia en bot.js solo debe consultar /fixtures?id=... cada ~2 minutos si el partido está in_running en MagicMarkets, cumple cuota (Ferrari >= 2.20 o Underdog <= 1.66) y debe detenerse automáticamente pasado el minuto 85 (f.finalizado = true).
+2. Respetar motorReglas.js: Conserva intactos los 6 escenarios (0A, 0B, 1A, 1B, 2A, 2B), cumpleStatsProgresivas y el filtro por partido f.alertasActivas.
+3. Formato de respuestas para mí: Explicame siempre paso a paso, usando bloques de código cortos, indicando exactamente qué línea va antes y qué línea va después (o aplicando los cambios directamente si estás en modo Agente de VS Code), para evitar errores de llaves {} o duplicados.
+
+5. Checklist Diario de Arranque y Cierre
+
+• Al empezar el día:
+	1. Terminal 1: cloudflared tunnel --url http://localhost:3000 -> pega la URL nueva en MINIAPP_URL= dentro de .env (Ctrl + S).
+	2. Terminal 2: node bot.js.
+	3. Telegram: Usa 🔍 Buscar para cargar tus Ferraris del día y ⚙️ Alertas para tildar/destildar escenarios por partido.
+• Al terminar la jornada:
+	1. En Telegram toca 🧹 Limpiar -> ✅ Sí, borrar todo.
+	2. En ambas terminales presiona Ctrl + C.
+¡Mucho éxito con el proyecto y tus operaciones!
+
+tengo que crearme cuenta en github y ya?
+
+Sí, exactamente: solo creas tu cuenta gratuita en GitHub (github.com), inicias sesión dentro de Visual Studio Code con esa cuenta y ya puedes usar GitHub Copilot gratis.
+
+Pasos rápidos (toma menos de 2 minutos):
+
+1. Crea tu cuenta: Entra a github.com, haz clic en Sign up y regístrate con tu correo (el plan Free ya incluye cuota mensual gratuita de GitHub Copilot Chat y modo Agente).
+2. Conéctalo en Visual Studio Code:
+	• Abre Visual Studio Code.
+	• Haz clic en el ícono de perfil (círculo con silueta) en la esquina inferior izquierda (justo encima del engranaje ⚙️) y selecciona Sign in to use GitHub Copilot (o Iniciar sesión con GitHub).
+	• Se abrirá tu navegador para autorizar; aceptas y vuelves a VS Code.
+3. Empieza a chatear con tus archivos:
+	• Presiona Ctrl + Alt + I en VS Code para abrir el panel de Copilot, cambia el modo de Ask a Agent, pégale el Prompt Maestro que te dejé arriba y listo.
+(Consejo extra: aprovecha esa cuenta de GitHub para subir tu carpeta bot-ferrari como un repositorio privado, así tendrás siempre una copia de seguridad en la nube de tu código por si algún día cambias de computadora).

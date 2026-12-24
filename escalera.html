@@ -1,0 +1,1179 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Escalera Pro Betfair Style</title>
+    
+  <style>
+    * { box-sizing: border-box; }
+    body { font-family: system-ui, sans-serif; background: #10161d; color: #fff; margin: 0; padding: 6px; height: 100vh; display: flex; flex-direction: column; overflow: hidden; user-select: none; }
+
+    .drawer-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.65); z-index: 50; display: none; }
+    .drawer-overlay.abierto { display: block; }
+    .drawer { position: fixed; top: 0; left: 0; bottom: 0; width: 84%; max-width: 340px; background: #161e27; border-right: 1px solid #2b394a; z-index: 60; transform: translateX(-100%); transition: transform 0.22s ease-out; display: flex; flex-direction: column; padding: 10px; overflow-y: auto; }
+    .drawer.abierto { transform: translateX(0); }
+    .drawer-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; border-bottom: 1px solid #263344; padding-bottom: 8px; }
+    .btn-cerrar-drawer { background: none; border: none; color: #9fb0c3; font-size: 20px; font-weight: bold; cursor: pointer; }
+
+   .mercados-tabs { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 6px; margin-bottom: 8px; border-bottom: 1px solid #263344; scroll-behavior: smooth; flex-shrink: 0; min-height: 54px; }
+ .m-card { position: relative; min-width: 145px; height: 46px; flex-shrink: 0; background: #1e2835; border: 1px solid #334155; border-radius: 6px; padding: 6px 22px 6px 8px; font-size: 11px; cursor: pointer; display: flex; flex-direction: column; justify-content: center; }
+ .m-card.activo { border-color: #ffd166; background: #263344; }
+ .m-card-del { position: absolute; top: 3px; right: 5px; color: #94a3b8; font-size: 12px; font-weight: bold; padding: 1px 4px; border-radius: 3px; }
+ .m-card-del:hover { color: #f87171; background: rgba(239,68,68,0.15); }
+
+
+    .sec-bar { background: #263344; color: #e2e8f0; padding: 7px 10px; font-size: 11px; font-weight: bold; border-radius: 4px; margin-top: 8px; display: flex; justify-content: space-between; }
+    .bet-list { background: #10161d; border: 1px solid #222e3c; border-radius: 4px; padding: 6px; font-size: 11px; min-height: 36px; margin-bottom: 6px; }
+    .bet-item { display: flex; justify-content: space-between; padding: 4px 0; border-bottom: 1px solid #1e2835; }
+    .bet-item:last-child { border-bottom: none; }
+    .settings-box { background: #10161d; border: 1px solid #2b394a; border-radius: 6px; padding: 8px; margin-top: 6px; font-size: 11px; }
+    .set-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+    .set-inputs { display: flex; gap: 4px; margin-top: 4px; }
+    .set-num { width: 25%; background: #1e2835; border: 1px solid #38495e; color: #ffd166; padding: 5px; text-align: center; border-radius: 4px; font-weight: bold; font-size: 11px; }
+    .btn-terminator { width: 100%; background: linear-gradient(90deg, #991b1b, #dc2626); color: #fff; border: 1px solid #f87171; padding: 10px; border-radius: 6px; font-weight: 800; font-size: 12px; cursor: pointer; margin-top: 10px; }
+
+    .scoreboard { background: #18212c; border: 1px solid #263344; border-radius: 8px; padding: 6px 8px; margin-bottom: 5px; }
+    .sb-top { display: flex; justify-content: space-between; align-items: center; font-size: 10px; color: #9fb0c3; margin-bottom: 4px; }
+    .btn-menu { background: #24303e; border: 1px solid #38495e; color: #ffd166; font-size: 14px; padding: 2px 7px; border-radius: 5px; cursor: pointer; font-weight: bold; }
+    .badge-live { background: #1d4ed8; color: #fff; padding: 2px 7px; border-radius: 4px; font-weight: bold; font-size: 10px; display: inline-flex; align-items: center; gap: 4px; cursor: pointer; }
+    .badge-modo { margin-left: 6px; background: #24303e; color: #93c5fd; border: 1px solid #3b82f6; border-radius: 4px; padding: 2px 7px; font-size: 10px; font-weight: 800; cursor: pointer; }
+    .badge-modo.real { background: #991b1b; color: #fef2f2; border-color: #f87171; }
+    .dot-live { width: 6px; height: 6px; background: #4ade80; border-radius: 50%; display: inline-block; }
+    .sb-main { display: flex; justify-content: space-between; align-items: center; font-weight: bold; font-size: 12px; margin-bottom: 4px; }
+    .sb-team { flex: 1; display: flex; align-items: center; gap: 4px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+    .sb-team.right { justify-content: flex-end; text-align: right; }
+    .sb-score { background: #0f151c; border: 1px solid #2f3e50; color: #ffd166; padding: 2px 9px; border-radius: 6px; font-size: 14px; margin: 0 6px; }
+    .card-y { background: #eab308; color: #000; font-size: 9px; padding: 0 3px; border-radius: 2px; font-weight: 800; }
+    .card-r { background: #ef4444; color: #fff; font-size: 9px; padding: 0 3px; border-radius: 2px; font-weight: 800; }
+    .timeline-wrap { width: 100%; height: 4px; background: #263344; border-radius: 2px; overflow: hidden; }
+    .timeline-bar { height: 100%; background: linear-gradient(90deg, #3b82f6, #ffd166); width: 0%; }
+    .timeline-eventos { position: relative; height: 12px; }
+    .timeline-eventos[hidden] { display: none; }
+    .timeline-marca { position: absolute; top: 0; transform: translateX(-50%); line-height: 11px; font-size: 10px; cursor: default; }
+    .timeline-origen { margin-top: 3px; color: #aab8c8; font-size: 10px; }
+
+    .tabs { display: flex; gap: 4px; margin-bottom: 5px; }
+    .tab { flex: 2; padding: 6px 4px; background: #18212c; border: 1px solid #2b394a; color: #9fb0c3; border-radius: 6px; font-weight: bold; font-size: 11px; cursor: pointer; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+    .tab.empate { flex: 0.7; }
+    .tab.activo { background: #2667d4; color: white; border-color: #60a5fa; }
+
+    .panel-stake { background: #18212c; padding: 5px; border-radius: 8px; margin-bottom: 5px; }
+    .fila-stake { display: flex; gap: 4px; align-items: center; margin-bottom: 4px; }
+    .fila-stake:last-child { margin-bottom: 0; }
+    .btn-tipo { flex: 1; padding: 4px; background: #24303e; border: 1px solid #38495e; color: #cbd5e1; border-radius: 5px; font-size: 10px; font-weight: bold; cursor: pointer; }
+    .btn-tipo.activo { background: #00a86b; color: white; border-color: #00a86b; }
+    .btn-monto { flex: 1; background: #24303e; color: white; border: 1px solid #38495e; padding: 5px 2px; border-radius: 5px; font-weight: bold; font-size: 11px; cursor: pointer; }
+    .btn-monto.activo { background: #2667d4; border-color: #60a5fa; }
+    .input-stake { width: 52px; background: #10161d; color: #ffd166; border: 1px solid #38495e; border-radius: 5px; padding: 4px; text-align: center; font-weight: bold; font-size: 11px; }
+
+    .barra-top-ladder { display: flex; justify-content: space-between; align-items: center; gap: 5px; margin-bottom: 5px; }
+    .etiqueta-sim-ladder { font-size: 11px; font-weight: bold; color: #9fb0c3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .btn-cashout { flex: 2; background: #1e293b; color: #4ade80; border: 1px solid #22c55e; padding: 5px; border-radius: 6px; font-weight: bold; font-size: 11px; cursor: pointer; }
+    .btn-cancelar { flex: 1; background: #7f1d1d; color: #fca5a5; border: 1px solid #ef4444; padding: 5px; border-radius: 6px; font-weight: bold; font-size: 11px; cursor: pointer; }
+    .btn-centrar { background: #2b394a; color: #ffd166; border: 1px solid #ffd166; padding: 5px 8px; border-radius: 6px; font-weight: bold; font-size: 11px; cursor: pointer; }
+
+    .contenedor-tabla { flex: 1; overflow-y: auto; border-radius: 6px; border: 1px solid #222e3c; background: #141b24; }
+    table { width: 100%; border-collapse: collapse; font-size: 12px; table-layout: fixed; }
+    th { background: #1a232e; padding: 6px 2px; font-size: 10px; color: #8fa1b5; position: sticky; top: 0; z-index: 5; border-bottom: 1px solid #2b394a; }
+    td { padding: 7px 2px; text-align: center; border-bottom: 1px solid #1c2531; border-right: 1px solid #1c2531; font-weight: bold; height: 32px; }
+    .col-chart { width: 14%; background: #121820; }
+    .bar-vol { height: 12px; background: #3b82f6; border-radius: 2px; opacity: 0.75; }
+    .col-hedge { width: 14%; font-size: 10px; color: #94a3b8; background: #141b24; }
+    .col-back { width: 22%; background: #1b365d; cursor: pointer; }
+    .col-back.con-liq { background: #2563eb; color: #fff; }
+    .col-odd { width: 16%; background: #1e2835; color: #ffd166; font-size: 13px; }
+    .col-lay { width: 22%; background: #4c1d31; cursor: pointer; }
+    .col-lay.con-liq { background: #e11d48; color: #fff; }
+    .col-unm { width: 12%; font-size: 10px; color: #fbbf24; background: #121820; cursor: pointer; }
+    .btn-pendiente { background: transparent; border: 0; color: #fbbf24; cursor: pointer; font: inherit; min-height: 24px; }
+    .btn-hedge { padding: 2px; width: 100%; min-height: 28px; background: transparent; border: 1px solid transparent; border-radius: 3px; color: inherit; cursor: pointer; font: inherit; }
+    .btn-hedge:hover, .btn-hedge:focus-visible { border-color: currentColor; background: #243347; }
+    .hedge-ganancia { color: #4ade80; }
+    .hedge-perdida { color: #fb7185; }
+    .resultado-posicion { margin: 0 2px 5px; padding: 4px 3px; text-align: center; font-size: 11px; color: #cbd5e1; background: #141b24; border-radius: 4px; }
+    .resultado-posicion strong { white-space: nowrap; }
+
+    .controles-scroll { position: fixed; right: 10px; bottom: 48px; display: flex; flex-direction: column; gap: 6px; z-index: 20; }
+    .btn-scroll { width: 34px; height: 34px; border-radius: 50%; background: rgba(24, 33, 44, 0.92); border: 1px solid #ffd166; color: #ffd166; font-size: 14px; font-weight: bold; cursor: pointer; }
+    @keyframes destelloExito { 0% { background-color: #22c55e; } 100% { background-color: inherit; } }
+    .flash-orden { animation: destelloExito 0.4s ease-out; }
+    #notificacion { position: fixed; bottom: 10px; left: 50%; transform: translateX(-50%); background: #0f172a; border: 1px solid #38bdf8; color: #fff; padding: 7px 14px; border-radius: 20px; font-size: 11px; font-weight: bold; display: none; z-index: 99; }
+  .search-input { width: 100%; background: #10161d; border: 1px solid #3b82f6; color: #fff; padding: 7px 9px; border-radius: 6px; font-size: 12px; margin-bottom: 6px; outline: none; }
+    .catalogo-list { max-height: 145px; overflow-y: auto; background: #10161d; border: 1px solid #222e3c; border-radius: 6px; margin-bottom: 8px; }
+    .cat-item { padding: 7px 8px; border-bottom: 1px solid #1e2835; cursor: pointer; display: flex; justify-content: space-between; align-items: center; font-size: 11px; }
+    .badge-red { background: #dc2626; color: #fff; font-size: 9px; padding: 2px 5px; border-radius: 4px; font-weight: bold; }
+  </style>
+</head>
+<body>
+  <div id="notificacion"></div>
+
+  <!-- Cajón lateral estilo Betfair (☰) con Escaleras Activas, Matched/Unmatched y Settings -->
+  <div id="drawerOverlay" class="drawer-overlay" onclick="toggleMenu(false)"></div>
+    <div id="drawerMenu" class="drawer">
+    <div class="drawer-top">
+      <span style="font-weight:bold; color:#ffd166; font-size:13px;">🏎️ PANEL DE CONTROL</span>
+      <button class="btn-cerrar-drawer" onclick="toggleMenu(false)">✕</button>
+    </div>
+
+    <div style="font-size:10px; color:#94a3b8; margin-bottom:4px;">ESCALERAS ACTIVAS (Toca para cambiar):</div>
+    <div id="listaMercados" class="mercados-tabs"></div>
+
+    <div class="sec-bar">
+      <span id="tituloMatched">EJECUTADAS · SIMULACIÓN</span>
+      <span id="countMatched"></span>
+    </div>
+    <div id="listaMatched" class="bet-list"></div>
+
+    <div class="sec-bar">
+      <span id="tituloUnmatched">PENDIENTES · SIMULACIÓN</span>
+      <span id="countUnmatched"></span>
+    </div>
+    <div id="listaUnmatched" class="bet-list"></div>
+    <button class="btn-cancelar" onclick="cancelarTodasOrdenes()">Cancelar pendientes del mercado</button>
+
+    <div class="sec-bar" style="background:#1d4ed8; color:#fff;">
+      <span>⚙️ SETTINGS (Stakes & Confirmación)</span>
+    </div>
+    <div class="settings-box">
+      <div class="set-row">
+        <span>Confirmar antes de entrar (rec. en REAL):</span>
+        <input id="chkConfirm" type="checkbox" onchange="guardarSettings()" style="transform:scale(1.2);">
+      </div>
+      <div style="color:#94a3b8; font-size:10px;">Botones de Stake rápido (USDT):</div>
+      <div class="set-inputs">
+        <input id="st0" class="set-num" type="number" value="1" onchange="guardarSettings()">
+        <input id="st1" class="set-num" type="number" value="2" onchange="guardarSettings()">
+        <input id="st2" class="set-num" type="number" value="4" onchange="guardarSettings()">
+        <input id="st3" class="set-num" type="number" value="6" onchange="guardarSettings()">
+      </div>
+    </div>
+
+
+    <div class="sec-bar" style="margin-top:12px;">
+      <span>🔍 EXPLORAR MERCADOS EN VIVO</span>
+    </div>
+    <input id="inputBuscarMercado" class="search-input" style="margin-top:6px;" type="text" placeholder="Buscar equipo o liga..." oninput="buscarEnCatalogo(this.value)">
+    <div id="listaCatalogo" class="catalogo-list"></div>
+  </div>
+
+  <!-- Encabezado con botón ☰ + Marcador -->
+  <div class="scoreboard">
+    <div class="sb-top">
+      <button class="btn-menu" onclick="toggleMenu(true)">☰</button>
+      <span id="sbLiga" style="flex:1; margin-left:6px; overflow:hidden; white-space:nowrap; text-overflow:ellipsis;">FÚTBOL</span>
+      <span class="badge-live"><span class="dot-live"></span> <span id="sbMinuto">LIVE</span></span>
+      <button id="btnModoReal" type="button" class="badge-modo" onclick="alternarModoReal()">SIM</button>
+    </div>
+    <div class="sb-main">
+      <div class="sb-team" id="sbLocal">Local</div>
+      <div class="sb-score" id="sbMarcador">— - —</div>
+      <div class="sb-team right" id="sbVisita">Visita</div>
+    </div>
+    <div class="timeline-eventos" id="sbEventosLocal" role="list" aria-label="Eventos del equipo local" hidden></div>
+    <div class="timeline-wrap">
+      <div class="timeline-bar" id="sbTimeline"></div>
+    </div>
+    <div class="timeline-eventos" id="sbEventosVisita" role="list" aria-label="Eventos del equipo visitante" hidden></div>
+    <div class="timeline-origen" id="sbOrigen">Sin datos de partido</div>
+    <div class="timeline-origen" id="sbPoly" hidden></div>
+  </div>
+
+  <!-- Nombres directos de los equipos para ahorrar espacio -->
+  <div class="tabs">
+    <button id="tabH" class="tab" onclick="cambiarLado('h')">Local</button>
+    <button id="tabD" class="tab empate" onclick="cambiarLado('d')">X</button>
+    <button id="tabA" class="tab" onclick="cambiarLado('a')">Visita</button>
+  </div>
+
+  <div id="resultadoPosicion" class="resultado-posicion" aria-label="Resultado virtual de la selección">Sin posición ejecutada</div>
+  <div class="panel-stake">
+    <div class="fila-stake">
+      <button id="tipoStake" class="btn-tipo activo" onclick="cambiarTipoStake('STAKE')">Stake (USDT)</button>
+      <button id="tipoLiability" class="btn-tipo" onclick="cambiarTipoStake('LIABILITY')">Por Riesgo / Liability</button>
+    </div>
+    <div class="fila-stake">
+      <button id="btnSt0" class="btn-monto activo" onclick="seleccionarBotonStake(0)">1</button>
+      <button id="btnSt1" class="btn-monto" onclick="seleccionarBotonStake(1)">2</button>
+      <button id="btnSt2" class="btn-monto" onclick="seleccionarBotonStake(2)">4</button>
+      <button id="btnSt3" class="btn-monto" onclick="seleccionarBotonStake(3)">6</button>
+      <input id="inputCustom" class="input-stake" type="number" value="1" min="1" step="1" onchange="fijarMontoManual(this.value)">
+    </div>
+  </div>
+
+  <div class="barra-top-ladder">
+    <span id="etiquetaModoBarra" class="etiqueta-sim-ladder">SIMULACIÓN · Sin fondos reales</span>
+    <div style="display:flex;gap:6px">
+      <button id="btnAccionBarra" class="btn-centrar" onclick="accionPrincipalBarra()">🧹 Reiniciar sim</button>
+      <button class="btn-centrar" onclick="centrarEscalera()">🎯 Centrar</button>
+    </div>
+  </div>
+
+  <div id="contenedorTabla" class="contenedor-tabla">
+    <table>
+      <thead>
+        <tr>
+          <th style="width:14%">Chart</th>
+          <th style="width:14%">Hedge</th>
+          <th style="width:22%; background:#1d4ed8; color:#fff;">BACK</th>
+          <th style="width:16%">Odd</th>
+          <th style="width:22%; background:#be123c; color:#fff;">LAY</th>
+          <th style="width:12%">Unm.</th>
+        </tr>
+      </thead>
+      <tbody id="tablaEscalera"></tbody>
+    </table>
+  </div>
+
+  <div class="controles-scroll">
+    <button class="btn-scroll" onclick="desplazar(-220)">▲</button>
+    <button class="btn-scroll" onclick="desplazar(220)">▼</button>
+  </div>
+     <script src="/simuladorEscalera.js?v=7"></script>
+  <script>
+    const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
+    if (tg) tg.expand();
+
+    const params = new URLSearchParams(window.location.search);
+    const eventoEnlace = params.get('eventId');
+    const fixtureEnlace = !eventoEnlace ? params.get('fixtureId') : null;
+    const ladoEnlace = ['h', 'd', 'a'].includes(params.get('lado')) ? params.get('lado') : 'h';
+    const entradaCatalogo = !eventoEnlace && params.get('catalogo') === '1';
+    let eventId = eventoEnlace || '';
+    let ladoActual = entradaCatalogo ? 'h' : params.get('lado') || 'h';
+    let fixtureSeleccionado = eventoEnlace ? params.get('fixtureId') || '' : '';
+    let claveSeleccionada = eventId ? (fixtureSeleccionado ? 'f:' + fixtureSeleccionado : 'm:' + eventId) : '';
+    let esperarEleccion = entradaCatalogo;
+    function leerListaLocal(clave) {
+      try {
+        const datos = JSON.parse(localStorage.getItem(clave));
+        return Array.isArray(datos) ? datos : [];
+      } catch { return []; }
+    }
+    const ocultas = new Set(leerListaLocal('escaleras_ocultas'));
+    const manuales = new Map(leerListaLocal('escaleras_manuales').map(m => [String(m.eventId), m]));
+    function guardarTarjetas() {
+      localStorage.setItem('escaleras_ocultas', JSON.stringify([...ocultas]));
+      localStorage.setItem('escaleras_manuales', JSON.stringify([...manuales.values()]));
+    }
+    if (claveSeleccionada && eventoEnlace && ocultas.delete(claveSeleccionada)) guardarTarjetas();
+    let stakesPredef = new Array(1, 2, 4, 6);
+    let confirmarApuesta = false;
+    let montoBase = 1;
+    let tipoStake = 'STAKE';
+    let debeCentrar = true;
+    let forzarStats = '0';
+    const simulador = crearSimuladorEscalera();
+    try { if (typeof simulador.hidratar === 'function') simulador.hidratar(leerListaLocal('sim_ordenes_v1')); } catch {}
+    const resetsSimAplicados = new Map();
+    let libroSimulado = null;
+    let versionLibro = 0;
+    let solicitudLibro = 0;
+    let ultimaRespuestaLibro = 0;
+    let modoReal = false;
+    let realBalance = '--';
+    let realMatched = [];
+    let realUnmatched = [];
+
+    function cargarSettings() {
+      try {
+        const guardado = JSON.parse(localStorage.getItem('ferrari_settings') || 'null');
+        if (guardado && Array.isArray(guardado.stakes) && guardado.stakes.length === 4) {
+          stakesPredef = guardado.stakes.map(Number);
+          confirmarApuesta = Boolean(guardado.confirmar);
+        }
+      } catch (e) {}
+
+      document.getElementById('chkConfirm').checked = confirmarApuesta;
+      for (let i = 0; i < 4; i++) {
+        document.getElementById('st' + i).value = stakesPredef.at(i);
+        document.getElementById('btnSt' + i).innerText = stakesPredef.at(i);
+      }
+      seleccionarBotonStake(0);
+    }
+
+    function guardarSettings() {
+      confirmarApuesta = document.getElementById('chkConfirm').checked;
+      for (let i = 0; i < 4; i++) {
+        const val = parseFloat(document.getElementById('st' + i).value);
+        if (val > 0) stakesPredef[i] = val;
+        document.getElementById('btnSt' + i).innerText = stakesPredef.at(i);
+      }
+      localStorage.setItem('ferrari_settings', JSON.stringify({ stakes: stakesPredef, confirmar: confirmarApuesta }));
+      seleccionarBotonStake(0);
+      mostrarToast('⚙️ Settings guardados');
+    }
+
+    function seleccionarBotonStake(idx) {
+      montoBase = stakesPredef.at(idx);
+      document.getElementById('inputCustom').value = montoBase;
+      document.querySelectorAll('.btn-monto').forEach((b, i) => b.classList.toggle('activo', i === idx));
+    }
+
+    const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    function reproducirSonido(tipo) {
+      try {
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.connect(gain); gain.connect(audioCtx.destination);
+        if (tipo === 'orden') {
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(660, audioCtx.currentTime);
+          osc.frequency.exponentialRampToValueAtTime(990, audioCtx.currentTime + 0.12);
+          gain.gain.setValueAtTime(0.25, audioCtx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.15);
+          osc.start(); osc.stop(audioCtx.currentTime + 0.15);
+        } else if (tipo === 'cancelar') {
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(320, audioCtx.currentTime);
+          osc.frequency.exponentialRampToValueAtTime(160, audioCtx.currentTime + 0.22);
+          gain.gain.setValueAtTime(0.25, audioCtx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.24);
+          osc.start(); osc.stop(audioCtx.currentTime + 0.24);
+        } else {
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(520, audioCtx.currentTime);
+          gain.gain.setValueAtTime(0.12, audioCtx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.08);
+          osc.start(); osc.stop(audioCtx.currentTime + 0.08);
+        }
+      } catch (e) {}
+    }
+
+    function mostrarToast(texto) {
+      const el = document.getElementById('notificacion');
+      el.innerText = texto;
+      el.style.display = 'block';
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => { el.style.display = 'none'; }, 2800);
+    }
+
+    function toggleMenu(abrir) {
+      document.getElementById('drawerOverlay').classList.toggle('abierto', abrir);
+      document.getElementById('drawerMenu').classList.toggle('abierto', abrir);
+      if (abrir) return cargarListaMercados();
+    }
+
+        let timerBusqueda = null;
+    function buscarEnCatalogo(texto) {
+      clearTimeout(timerBusqueda);
+      timerBusqueda = setTimeout(() => cargarListaMercados(texto), 250);
+    }
+
+    function limpiarLibro() {
+      versionLibro++;
+      libroSimulado = null;
+      renderPanelApuestas();
+      document.getElementById('tablaEscalera').replaceChildren();
+      setTxt('sbLocal', 'Local');
+      setTxt('sbVisita', 'Visita');
+      setTxt('sbLiga', 'FÚTBOL');
+      setTxt('sbMinuto', '—');
+      setTxt('sbMarcador', '— - —');
+      setTxt('tabH', 'Local');
+      setTxt('tabA', 'Visita');
+      pintarTimeline();
+      const sbPoly = document.getElementById('sbPoly');
+      if (sbPoly) { sbPoly.hidden = true; sbPoly.textContent = ''; }
+    }
+
+    function seleccionarEscalera(mercado, clave) {
+      eventId = String(mercado.eventId);
+      fixtureSeleccionado = mercado.fixtureId ? String(mercado.fixtureId) : '';
+      claveSeleccionada = clave;
+      localStorage.setItem('ultimo_event_id', eventId);
+      ladoActual = mercado.lado || 'h';
+      debeCentrar = true;
+      limpiarLibro();
+
+      const partes = mercado.partido.split(' vs');
+      if (partes.length >= 2) {
+        const eqL = partes.at(0).trim();
+        const eqV = partes.at(1).replace(/^\.\s*/, '').trim();
+        document.getElementById('sbLocal').innerText = eqL;
+        document.getElementById('sbVisita').innerText = eqV;
+        document.getElementById('tabH').innerText = eqL;
+        document.getElementById('tabA').innerText = eqV;
+      }
+
+      actualizarTabs();
+    }
+
+    async function abrirMercadoDesdeCatalogo(evId, nombrePartido) {
+      const id = String(evId);
+      const mercado = { eventId: id, partido: nombrePartido, nivel: 'CATÁLOGO', lado: 'h' };
+      manuales.set(id, mercado);
+      ocultas.delete('m:' + id);
+      guardarTarjetas();
+      seleccionarEscalera(mercado, 'm:' + id);
+      toggleMenu(false);
+      await actualizarLibro();
+
+      cargarListaMercados();
+    }
+
+    async function cargarListaMercados(filtro = '', iniciar = false) {
+      try {
+        const consulta = new URLSearchParams({ q: filtro });
+        for (const id of manuales.keys()) consulta.append('manual', id);
+        const res = await fetch('/api/mercados?' + consulta);
+        if (!res.ok) return;
+        const data = await res.json();
+        let cambios = false;
+        if (data.catalogoDisponible === true) {
+          for (const id of data.manualesNoDisponibles || []) cambios = manuales.delete(id) || cambios;
+          if (cambios) guardarTarjetas();
+        }
+        const activos = (data.mercados || []).filter(m => m.eventId).map(m => ({ ...m, clave: 'f:' + m.fixtureId }));
+        const idsActivos = new Set(activos.filter(m => !ocultas.has(m.clave)).map(m => String(m.eventId)));
+        const tarjetas = [...activos, ...[...manuales.values()].filter(m => !idsActivos.has(String(m.eventId)))
+          .map(m => ({ ...m, clave: 'm:' + m.eventId }))].filter(m => !ocultas.has(m.clave));
+        const catalogo = data.catalogo || [];
+
+        if (iniciar && fixtureEnlace && !eventId) {
+          const elegido = activos.find(m => String(m.fixtureId) === fixtureEnlace);
+          if (elegido) seleccionarEscalera({ ...elegido, lado: ladoEnlace }, elegido.clave);
+          else esperarEleccion = true;
+        } else if (iniciar && !esperarEleccion && !eventId && data.catalogoDisponible === true) {
+          const ultimo = localStorage.getItem('ultimo_event_id');
+          const disponibles = catalogo.filter(m => m.enVivo && !ocultas.has('m:' + m.eventId));
+          const porDefecto = disponibles.find(m => String(m.eventId) === ultimo) || disponibles[0];
+          const elegido = tarjetas.find(m => String(m.eventId) === ultimo) || tarjetas[0] ||
+            (porDefecto && { ...porDefecto, clave: 'm:' + porDefecto.eventId });
+          if (elegido) seleccionarEscalera(elegido, elegido.clave);
+        }
+
+        const cont = document.getElementById('listaMercados');
+        cont.onwheel = (e) => { e.preventDefault(); cont.scrollLeft += e.deltaY; };
+        cont.innerHTML = '';
+
+        tarjetas.forEach(m => {
+          const div = document.createElement('div');
+          div.className = 'm-card' + (m.clave === claveSeleccionada ? ' activo' : '');
+          const cerrar = document.createElement('button');
+          cerrar.type = 'button';
+          cerrar.className = 'm-card-del';
+          cerrar.textContent = '×';
+          cerrar.setAttribute('aria-label', 'Quitar escalera de ' + m.partido);
+          cerrar.onclick = ev => borrarMercado(ev, m);
+          const titulo = document.createElement('div');
+          titulo.className = 'm-card-title';
+          titulo.textContent = m.partido;
+          const sub = document.createElement('div');
+          sub.className = 'm-card-sub';
+          sub.textContent = m.eventId ? m.nivel : 'Sin mercado verificado';
+          if (m.motivo) sub.title = m.motivo;
+          div.append(cerrar, titulo, sub);
+          div.onclick = () => {
+            if (!m.eventId) return mostrarToast(m.motivo || 'Sin mercado verificado');
+            seleccionarEscalera(m, m.clave);
+            toggleMenu(false);
+            actualizarLibro();
+          };
+          cont.appendChild(div);
+        });
+
+        const catEl = document.getElementById('listaCatalogo');
+        if (catEl) {
+          catEl.innerHTML = '';
+          if (catalogo.length === 0) {
+            catEl.textContent = data.catalogoDisponible === false
+              ? 'Catálogo de MagicMarkets no disponible.'
+              : filtro.trim().length >= 2 ? 'Sin resultados para esta búsqueda.' : 'No hay mercados en vivo en el catálogo.';
+          }
+          catalogo.forEach(c => {
+            const item = document.createElement('div');
+            item.className = 'cat-item';
+            const texto = document.createElement('div');
+            const titulo = document.createElement('strong');
+            titulo.textContent = c.partido;
+            const liga = document.createElement('div');
+            liga.textContent = c.liga;
+            const fase = document.createElement('span');
+            fase.textContent = c.enVivo ? 'LIVE' : 'PRE';
+            if (c.enVivo) fase.className = 'badge-red';
+            texto.append(titulo, liga);
+            item.append(texto, fase);
+            item.onclick = () => abrirMercadoDesdeCatalogo(c.eventId, c.partido);
+            catEl.appendChild(item);
+          });
+        }
+      } catch (e) {}
+    }
+
+    function borrarMercado(ev, mercado) {
+      ev.stopPropagation();
+      if (mercado.clave.startsWith('m:')) manuales.delete(String(mercado.eventId));
+      else ocultas.add(mercado.clave);
+      guardarTarjetas();
+      mostrarToast('Escalera quitada de este navegador');
+      if (claveSeleccionada !== mercado.clave) return cargarListaMercados();
+      eventId = '';
+      fixtureSeleccionado = '';
+      claveSeleccionada = '';
+      esperarEleccion = true;
+      localStorage.removeItem('ultimo_event_id');
+      limpiarLibro();
+      return toggleMenu(true);
+    }
+
+    function actualizarTabs() {
+      document.getElementById('tabH').classList.toggle('activo', ladoActual === 'h');
+      document.getElementById('tabD').classList.toggle('activo', ladoActual === 'd');
+      document.getElementById('tabA').classList.toggle('activo', ladoActual === 'a');
+      mostrarResultadoPosicion();
+    }
+    actualizarTabs();
+    cargarSettings();
+
+    function cambiarLado(nuevoLado) {
+      ladoActual = nuevoLado;
+      versionLibro++;
+      libroSimulado = null;
+      debeCentrar = true;
+      actualizarTabs();
+      actualizarLibro();
+    }
+
+    function cambiarTipoStake(nuevoTipo) {
+      tipoStake = nuevoTipo;
+      document.getElementById('tipoStake').classList.toggle('activo', tipoStake === 'STAKE');
+      document.getElementById('tipoLiability').classList.toggle('activo', tipoStake === 'LIABILITY');
+      mostrarToast(tipoStake === 'STAKE' ? 'Modo: Stake Fijo' : 'Modo: Riesgo / Liability Fijo');
+    }
+
+    function fijarMontoManual(val) {
+      const n = parseFloat(val);
+      if (n > 0) { montoBase = n; document.querySelectorAll('.btn-monto').forEach(b => b.classList.remove('activo')); }
+    }
+
+    function desplazar(px) { document.getElementById('contenedorTabla').scrollTop += px; }
+
+    function centrarEscalera() {
+      reproducirSonido('centrar');
+      debeCentrar = true;
+      actualizarLibro();
+      mostrarToast('🎯 Escalera centrada');
+    }
+
+    function refrescarMarcadorManual() {
+      forzarStats = '1';
+      actualizarLibro();
+      mostrarToast('🔄 Actualizando marcador...');
+    }
+    function calcularStakeReal(tipo, cuota) {
+      if (tipo === 'against' && tipoStake === 'LIABILITY' && cuota > 1) {
+        return Number((montoBase / (cuota - 1)).toFixed(2));
+      }
+      return montoBase;
+    }
+
+    function enviarOrden(tipo, cuota, celda) {
+      const enModoReal = typeof modoReal !== 'undefined' && modoReal;
+      const libro = typeof libroSimulado !== 'undefined' ? libroSimulado : null;
+      if (!enModoReal && (!libro || libro.eventId !== eventId || libro.lado !== ladoActual || Date.now() - libro.ts > 5000)) {
+        return mostrarToast('Espera un libro actualizado para simular.');
+      }
+      if (enModoReal && !eventId) {
+        return mostrarToast('Selecciona un mercado primero.');
+      }
+      const stakeFinal = calcularStakeReal(tipo, cuota);
+      if (enModoReal && (!Number.isFinite(stakeFinal) || stakeFinal < 1)) {
+        return mostrarToast('Mínimo en MagicMarkets: 1.00 USDT');
+      }
+      const sufijo = enModoReal ? ' USDT REALES' : ' USDT virtuales';
+      const etiqueta = (tipo === 'for' ? 'BACK' : 'LAY') + ' ' + stakeFinal + sufijo + ' @ ' + cuota;
+
+      if (confirmarApuesta && !confirm((enModoReal ? '⚠️ ¿Enviar orden REAL ' : '¿Simular ') + etiqueta + (enModoReal ? '?' : '? No se moverán fondos.'))) return;
+
+      if (enModoReal) {
+        return (async () => {
+          try {
+            const resp = await fetch('/api/orden', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ eventId, betType: `${tipo},${ladoActual}`, cuota, monto: stakeFinal })
+            });
+            const data = await resp.json().catch(() => ({}));
+            if (!resp.ok || data.ok === false) {
+              return mostrarToast(data.mensaje || 'Error enviando orden real.');
+            }
+            if (celda) {
+              celda.classList.remove('flash-orden');
+              void celda.offsetWidth;
+              celda.classList.add('flash-orden');
+            }
+            reproducirSonido('orden');
+            if (tg && tg.HapticFeedback) tg.HapticFeedback.impactOccurred('medium');
+            mostrarToast(data.mensaje || `✅ REAL ${etiqueta}`);
+            if (typeof actualizarLibro === 'function') await actualizarLibro();
+          } catch (e) {
+            mostrarToast('⚠️ Error orden real: ' + e.message);
+          }
+        })();
+      }
+
+      const clave = `${tipo}:${cuota}`;
+      const disponible = libro.liquidez.get(clave) || 0;
+      let orden;
+      try {
+        orden = simulador.colocar({ eventId, lado: ladoActual, tipo, cuota, monto: stakeFinal, disponible });
+      } catch (e) { return mostrarToast(e.message); }
+      libro.liquidez.set(clave, Math.max(0, disponible - orden.ejecutado));
+
+      if (celda) {
+        celda.classList.remove('flash-orden');
+        void celda.offsetWidth;
+        celda.classList.add('flash-orden');
+      }
+      reproducirSonido('orden');
+      if (tg && tg.HapticFeedback) tg.HapticFeedback.impactOccurred('medium');
+      renderPanelApuestas();
+      actualizarFilasSimuladas();
+      if (typeof notificarCambioSimulacion === 'function') notificarCambioSimulacion();
+      mostrarToast(`SIM · Ejecutado ${orden.ejecutado.toFixed(2)} · Pendiente ${orden.pendiente.toFixed(2)}`);
+    }
+
+    function cancelarPendientes(filtro = {}) {
+      const enModoReal = typeof modoReal !== 'undefined' && modoReal;
+      reproducirSonido('cancelar');
+      if (enModoReal) {
+        if (!eventId) return;
+        return (async () => {
+          try {
+            const resp = await fetch('/api/cancelar', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ eventId, ...(filtro.id ? { orderId: filtro.id } : {}) })
+            });
+            const data = await resp.json().catch(() => ({}));
+            mostrarToast(data.mensaje || '🗑️ Pendientes canceladas');
+            if (typeof actualizarLibro === 'function') await actualizarLibro();
+          } catch (e) {
+            mostrarToast('⚠️ Error cancelando: ' + e.message);
+          }
+        })();
+      }
+      const cantidad = simulador.cancelar(eventId, filtro);
+      renderPanelApuestas();
+      actualizarFilasSimuladas();
+      if (typeof notificarCambioSimulacion === 'function') notificarCambioSimulacion();
+      mostrarToast(cantidad ? `SIM · ${cantidad} pendientes canceladas` : 'No hay pendientes simuladas en este mercado');
+    }
+
+    function cancelarTodasOrdenes() { return cancelarPendientes(); }
+
+    function cerrarHedge(cuota, fila) {
+      if (fila.dataset.eventId !== eventId || fila.dataset.lado !== ladoActual) return;
+      const enModoReal = typeof modoReal !== 'undefined' && modoReal;
+      const libro = typeof libroSimulado !== 'undefined' ? libroSimulado : null;
+      if (!enModoReal && (!libro || libro.eventId !== eventId || libro.lado !== ladoActual || Date.now() - libro.ts > 5000)) {
+        return mostrarToast('Espera un libro actualizado para cerrar.');
+      }
+      const posActual = typeof obtenerPosicionActiva === 'function' ? obtenerPosicionActiva(ladoActual) : simulador.posicion(eventId, ladoActual);
+      const hedge = calcularHedge(posActual, cuota);
+      if (!hedge) return mostrarToast('No hay posición ejecutada por cubrir.');
+      if (enModoReal && hedge.monto < 1) {
+        return mostrarToast('Hedge menor al mínimo de 1.00 USDT en MagicMarkets.');
+      }
+      const clave = `${hedge.tipo}:${cuota}`;
+      const disponible = libro?.liquidez?.get(clave) || 0;
+      const resultado = formatoResultadoHedge(hedge);
+      if (confirmarApuesta && !confirm(`${enModoReal ? '⚠️ ¿Cerrar en REAL' : '¿Cerrar en simulación'} a ${cuota.toFixed(2)}? Resultado: ${resultado} USDT.`)) return;
+
+      if (enModoReal) {
+        return (async () => {
+          try {
+            const resp = await fetch('/api/orden', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ eventId, betType: `${hedge.tipo},${ladoActual}`, cuota, monto: hedge.monto })
+            });
+            const data = await resp.json().catch(() => ({}));
+            if (!resp.ok || data.ok === false) {
+              return mostrarToast(data.mensaje || 'Error enviando hedge real.');
+            }
+            reproducirSonido('orden');
+            mostrarToast(`✅ REAL · Cobertura @ ${cuota.toFixed(2)} · Resultado ${resultado} USDT`);
+            if (typeof actualizarLibro === 'function') await actualizarLibro();
+          } catch (e) {
+            mostrarToast('⚠️ Error hedge real: ' + e.message);
+          }
+        })();
+      }
+
+      try {
+        const orden = simulador.colocar({ eventId, lado: ladoActual, tipo: hedge.tipo, cuota, monto: hedge.monto,
+          disponible, ejecucionCompleta: true });
+        libro.liquidez.set(clave, Math.max(0, disponible - orden.ejecutado));
+      } catch (e) { return mostrarToast(e.message); }
+      simulador.guardarCierre(eventId, ladoActual, cuota, resultado);
+      renderPanelApuestas();
+      actualizarFilasSimuladas();
+      if (typeof notificarCambioSimulacion === 'function') notificarCambioSimulacion();
+      reproducirSonido('orden');
+      mostrarToast(`SIM · Cobertura ejecutada · Resultado mín. ${resultado} USDT`);
+    }
+
+    function pintarEquipo(id, nombre, amarillas, rojas) {
+      const equipo = document.getElementById(id);
+      equipo.textContent = nombre;
+      for (const [total, clase] of [[amarillas, 'card-y'], [rojas, 'card-r']]) {
+        if (!(total > 0)) continue;
+        const tarjeta = document.createElement('span');
+        tarjeta.className = clase;
+        tarjeta.textContent = total;
+        equipo.append(' ', tarjeta);
+      }
+    }
+
+    function pintarTimeline(info = {}) {
+      const eventos = Array.isArray(info.eventos) ? info.eventos : [];
+      const escala = info.minuto > 90 || eventos.some(e => e.minuto > 90) ? 120 : 90;
+      const posicion = minuto => Math.max(0, Math.min(100, minuto / escala * 100));
+      document.getElementById('sbTimeline').style.width = (Number.isFinite(info.minuto) ? posicion(info.minuto) : 0) + '%';
+      const filasEventos = { h: document.getElementById('sbEventosLocal'), a: document.getElementById('sbEventosVisita') };
+      for (const fila of Object.values(filasEventos)) {
+        fila.replaceChildren();
+        fila.hidden = eventos.length === 0;
+      }
+      const iconos = { gol: '⚽', amarilla: '🟨', roja: '🟥' };
+      const grupos = new Map();
+      for (const evento of eventos) {
+        const { lado, tipo, minuto, extra } = evento;
+        if (!['h', 'a'].includes(lado) || !iconos[tipo] || !Number.isFinite(minuto)) continue;
+        const clave = `${lado}:${minuto}`;
+        const grupo = grupos.get(clave) || { lado, minuto, iconos: [], textos: [] };
+        grupo.iconos.push(iconos[tipo]);
+        grupo.textos.push(`${tipo} ${minuto}${extra > 0 ? '+' + extra : ''}′ (${lado === 'h' ? info.local : info.visita})`);
+        grupos.set(clave, grupo);
+      }
+      for (const grupo of grupos.values()) {
+        const marca = document.createElement('span');
+        marca.className = 'timeline-marca ' + grupo.lado;
+        marca.style.left = posicion(grupo.minuto) + '%';
+        marca.textContent = grupo.iconos.join('');
+        marca.title = grupo.textos.join(' · ');
+        marca.setAttribute('role', 'listitem');
+        marca.setAttribute('aria-label', marca.title);
+        filasEventos[grupo.lado].append(marca);
+      }
+      const edad = Number.isFinite(info.edadMs) ? Math.floor(info.edadMs / 60000) : null;
+      const ultimoDato = edad === null ? 'Último dato disponible' : `Último dato: hace ${edad < 1 ? 'menos de 1 min' : edad + ' min'}`;
+      const origen = !info.hayDatos ? 'Sin datos de partido' : info.referencial ? ultimoDato : 'Datos de la vigilancia';
+      const cierre = info.cierreVigilancia === 'ROJA_FERRARI' ? 'Vigilancia cerrada por roja del Ferrari · ' : '';
+      setTxt('sbOrigen', cierre + origen + (info.hayDatos && !info.eventosDisponibles ? ' · Eventos no disponibles' : ''));
+    }
+
+    function renderPanelApuestas() {
+      const ordenes = typeof obtenerOrdenesActivas === 'function' ? obtenerOrdenesActivas() : simulador.listar(eventId);
+      const sufijoMoneda = (typeof modoReal !== 'undefined' && modoReal) ? 'USDT' : 'USDT virtuales';
+      for (const [campo, sufijo] of [['ejecutado', 'Matched'], ['pendiente', 'Unmatched']]) {
+        const lista = ordenes.filter(o => o[campo] > 0);
+        setTxt('count' + sufijo, `[${lista.length}]`);
+        const cont = document.getElementById('lista' + sufijo);
+        cont.replaceChildren();
+        for (const orden of lista) {
+          const fila = document.createElement('div');
+          fila.className = 'bet-item';
+          const lado = { h: 'Local', d: 'Empate', a: 'Visita' }[orden.lado];
+          fila.textContent = `${orden.tipo === 'for' ? 'BACK' : 'LAY'} ${lado} @ ${orden.cuota.toFixed(2)} · ${orden[campo].toFixed(2)} ${sufijoMoneda}`;
+          if (campo === 'pendiente') {
+            const boton = document.createElement('button');
+            boton.type = 'button';
+            boton.className = 'btn-pendiente';
+            boton.textContent = 'Cancelar';
+            boton.onclick = () => cancelarPendientes({ id: orden.id, lado: orden.lado, cuota: orden.cuota });
+            fila.append(' ', boton);
+          }
+          cont.appendChild(fila);
+        }
+      }
+    }
+
+    function formatoResultadoHedge(hedge) {
+      const minimo = Math.round(Math.min(hedge.gana, hedge.pierde) * 100) / 100;
+      return `${minimo > 0 ? '+' : ''}${minimo.toFixed(2)}`;
+    }
+
+    function obtenerOrdenesActivas() {
+      if (typeof modoReal !== 'undefined' && modoReal) {
+        const lista = [];
+        for (const o of (Array.isArray(realMatched) ? realMatched : [])) {
+          lista.push({ id: o.id, lado: o.lado, tipo: o.tipo, cuota: Number(o.cuota), ejecutado: Number(o.ejecutado) || 0, pendiente: 0 });
+        }
+        for (const o of (Array.isArray(realUnmatched) ? realUnmatched : [])) {
+          lista.push({ id: o.id, lado: o.lado, tipo: o.tipo, cuota: Number(o.cuota), ejecutado: 0, pendiente: Number(o.pendiente) || 0 });
+        }
+        return lista;
+      }
+      return simulador.listar(eventId);
+    }
+
+    function obtenerPosicionActiva(lado) {
+      if (typeof modoReal !== 'undefined' && modoReal) {
+        let gana = 0, pierde = 0;
+        for (const o of (Array.isArray(realMatched) ? realMatched : [])) {
+          if (o.lado !== lado || !(o.ejecutado > 0)) continue;
+          const signo = o.tipo === 'for' ? 1 : -1;
+          gana += signo * o.ejecutado * (o.cuota - 1);
+          pierde -= signo * o.ejecutado;
+        }
+        return { gana, pierde };
+      }
+      return simulador.posicion(eventId, lado);
+    }
+
+    function obtenerResultados1X2Activos(cobertura = null) {
+      if (typeof modoReal !== 'undefined' && modoReal) {
+        const resultados = { h: 0, d: 0, a: 0 };
+        let hay = false;
+        for (const o of (Array.isArray(realMatched) ? realMatched : [])) {
+          if (!(o.ejecutado > 0)) continue;
+          hay = true;
+          const signo = o.tipo === 'for' ? 1 : -1;
+          for (const res of ['h', 'd', 'a']) {
+            resultados[res] += (res === o.lado ? o.cuota - 1 : -1) * o.ejecutado * signo;
+          }
+        }
+        if (cobertura && hay) {
+          const signo = cobertura.tipo === 'for' ? 1 : -1;
+          for (const res of ['h', 'd', 'a']) {
+            resultados[res] += (res === cobertura.lado ? cobertura.cuota - 1 : -1) * cobertura.monto * signo;
+          }
+        }
+        return hay ? resultados : null;
+      }
+      return simulador.resultados1X2(eventId, cobertura);
+    }
+
+    function mostrarResultadoPosicion(cobertura = null) {
+      const panel = document.getElementById('resultadoPosicion');
+      if (!panel) return;
+      const resultados = obtenerResultados1X2Activos(cobertura);
+      panel.textContent = '';
+      if (!resultados) {
+        panel.textContent = 'Sin posición ejecutada';
+        return;
+      }
+      const sufijoMoneda = (typeof modoReal !== 'undefined' && modoReal) ? ' USDT' : ' USDT virtuales';
+      const centavos = n => Math.round(n * 100);
+      const monto = n => {
+        const el = document.createElement('strong');
+        const valor = centavos(n) / 100;
+        el.textContent = `${valor > 0 ? '+' : ''}${valor.toFixed(2)}`;
+        el.className = valor > 0 ? 'hedge-ganancia' : valor < 0 ? 'hedge-perdida' : '';
+        return el;
+      };
+      if (cobertura) panel.append(`Si cubres a ${cobertura.cuota.toFixed(2)} · `);
+      const actual = resultados[ladoActual];
+      const otros = Object.entries(resultados).filter(([lado]) => lado !== ladoActual);
+      if (otros.every(([, valor]) => centavos(valor) === centavos(actual))) {
+        panel.append(cobertura ? 'Resultado proyectado: ' : 'Resultado cubierto: ', monto(actual), sufijoMoneda);
+        return;
+      }
+      const etiquetas = { h: '1', d: 'X', a: '2' };
+      panel.append(`Si sale ${etiquetas[ladoActual]}: `, monto(actual));
+      if (centavos(otros[0][1]) === centavos(otros[1][1])) panel.append(' · Si no: ', monto(otros[0][1]));
+      else for (const [lado, valor] of otros) panel.append(` · Si sale ${etiquetas[lado]}: `, monto(valor));
+      panel.append(sufijoMoneda);
+    }
+
+    function actualizarFilasSimuladas() {
+      mostrarResultadoPosicion();
+      const tbody = document.getElementById('tablaEscalera');
+      const enModoReal = typeof modoReal !== 'undefined' && modoReal;
+      const posicion = enModoReal ? obtenerPosicionActiva(ladoActual) : simulador.posicion(eventId, ladoActual);
+      const pendientes = new Map();
+      for (const orden of obtenerOrdenesActivas()) {
+        if (orden.lado === ladoActual && orden.pendiente > 0) pendientes.set(orden.cuota, (pendientes.get(orden.cuota) || 0) + orden.pendiente);
+      }
+      for (const fila of tbody.rows) {
+        if (fila.dataset.eventId !== eventId || fila.dataset.lado !== ladoActual) continue;
+        const cuota = Number(fila.dataset.cuota);
+        const hedge = calcularHedge(posicion, cuota);
+        const cerrado = enModoReal ? null : simulador.leerCierre(eventId, ladoActual, cuota);
+        const sinCambios = cerrado && cerrado.posicion.gana === posicion.gana && cerrado.posicion.pierde === posicion.pierde;
+        const celda = fila.querySelector('.col-hedge');
+        celda.replaceChildren();
+        celda.textContent = '—';
+        celda.removeAttribute('title');
+        if (hedge && !sinCambios && (!enModoReal || hedge.monto >= 1)) {
+          const resultado = formatoResultadoHedge(hedge);
+          const boton = document.createElement('button');
+          boton.type = 'button';
+          boton.className = 'btn-hedge' + (Number(resultado) > 0 ? ' hedge-ganancia' : Number(resultado) < 0 ? ' hedge-perdida' : '');
+          boton.textContent = resultado;
+          boton.title = `${enModoReal ? 'Cerrar en REAL' : 'Cerrar en simulación'} a ${cuota.toFixed(2)} · Resultado mínimo ${resultado} USDT, sin comisiones`;
+          boton.setAttribute('aria-label', boton.title);
+          boton.onclick = () => cerrarHedge(cuota, fila);
+          boton.onpointerenter = boton.onfocus = () => {
+            if (fila.dataset.eventId === eventId && fila.dataset.lado === ladoActual) {
+              mostrarResultadoPosicion({ ...hedge, cuota, lado: fila.dataset.lado });
+            }
+          };
+          boton.onpointerleave = boton.onblur = () => mostrarResultadoPosicion();
+          if (cerrado) boton.title += ` · Último cierre en esta fila: ${cerrado.resultado} USDT`;
+          celda.textContent = '';
+          celda.append(boton);
+        } else if (cerrado) {
+          const marca = document.createElement('span');
+          marca.textContent = cerrado.resultado;
+          marca.className = Number(cerrado.resultado) > 0 ? 'hedge-ganancia' : Number(cerrado.resultado) < 0 ? 'hedge-perdida' : '';
+          marca.title = `Resultado del cierre simulado: ${cerrado.resultado} USDT`;
+          celda.textContent = '';
+          celda.append(marca);
+        }
+        const unm = fila.querySelector('.col-unm');
+        unm.replaceChildren();
+        const monto = pendientes.get(cuota);
+        if (monto > 0) {
+          const boton = document.createElement('button');
+          boton.type = 'button';
+          boton.className = 'btn-pendiente';
+          boton.textContent = `${monto.toFixed(2)} ×`;
+          boton.setAttribute('aria-label', `Cancelar pendientes a cuota ${cuota}`);
+          boton.onclick = () => cancelarPendientes({ lado: fila.dataset.lado, cuota });
+          unm.append(boton);
+        }
+      }
+    }
+
+     function setTxt(id, val) { const el = document.getElementById(id); if (el) el.innerText = val; }
+    function setHtml(id, val) { const el = document.getElementById(id); if (el) el.innerHTML = val; }
+
+    function guardarOrdenesSimLocal() {
+      try {
+        if (typeof localStorage !== 'undefined' && typeof simulador.listarTodas === 'function') {
+          localStorage.setItem('sim_ordenes_v1', JSON.stringify(simulador.listarTodas()));
+        }
+      } catch {}
+    }
+
+    function sincronizarPosicionServidor(evId = eventId, fixId = fixtureSeleccionado) {
+      if (!evId || typeof fetch !== 'function') return;
+      const baseOrdenes = (typeof modoReal !== 'undefined' && modoReal)
+        ? (Array.isArray(realMatched) ? realMatched : [])
+        : (typeof simulador.listar === 'function' ? simulador.listar(evId) : []);
+      const ejecutadas = baseOrdenes
+        .filter(o => o.ejecutado > 0)
+        .map(o => ({ lado: o.lado, tipo: o.tipo, cuota: o.cuota, ejecutado: o.ejecutado }));
+      const consulta = new URLSearchParams({ eventId: evId, ordenes: JSON.stringify(ejecutadas) });
+      if (fixId) consulta.set('fixtureId', fixId);
+      fetch('/api/simulacion/posicion?' + consulta).catch(() => {});
+    }
+
+    function notificarCambioSimulacion() {
+      guardarOrdenesSimLocal();
+      sincronizarPosicionServidor();
+    }
+
+    function actualizarIndicadorModo() {
+      const btn = document.getElementById('btnModoReal');
+      if (btn) {
+        btn.classList.toggle('real', modoReal);
+        btn.textContent = modoReal ? (realBalance !== '--' ? `REAL · $${realBalance}` : 'REAL') : 'SIM';
+      }
+      setTxt('etiquetaModoBarra', modoReal
+        ? `MODO REAL · Balance: $${realBalance} USDT`
+        : 'SIMULACIÓN · Sin fondos reales');
+      setTxt('btnAccionBarra', modoReal ? '☠️ Terminator' : '🧹 Reiniciar sim');
+      setTxt('tituloMatched', modoReal ? 'EJECUTADAS · REAL' : 'EJECUTADAS · SIMULACIÓN');
+      setTxt('tituloUnmatched', modoReal ? 'PENDIENTES · REAL' : 'PENDIENTES · SIMULACIÓN');
+    }
+
+    function alternarModoReal() {
+      if (!modoReal && !confirm('⚠️ ¿Activar MODO REAL?\nLas órdenes se enviarán a MagicMarkets con tu saldo real en USDT.')) {
+        return;
+      }
+      modoReal = !modoReal;
+      if (!modoReal) {
+        realBalance = '--';
+        realMatched = [];
+        realUnmatched = [];
+      }
+      actualizarIndicadorModo();
+      renderPanelApuestas();
+      actualizarFilasSimuladas();
+      actualizarLibro();
+      mostrarToast(modoReal ? '🔴 MODO REAL activado' : '🔵 Modo SIMULACIÓN activado');
+    }
+
+    async function ejecutarTerminator() {
+      if (!eventId) return;
+      if (!confirm('☠️ ¿Ejecutar TERMINATOR?\nCancelará pendientes y cerrará la posición abierta al mejor precio del mercado.')) return;
+      try {
+        const resp = await fetch('/api/terminator', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ eventId })
+        });
+        const data = await resp.json().catch(() => ({}));
+        mostrarToast(data.mensaje || '☠️ Terminator ejecutado');
+        await actualizarLibro();
+      } catch (e) {
+        mostrarToast('⚠️ Error Terminator: ' + e.message);
+      }
+    }
+
+    function accionPrincipalBarra() {
+      if (modoReal) return ejecutarTerminator();
+      return reiniciarSimulacionActual();
+    }
+
+    function reiniciarSimulacionActual() {
+      if (!eventId) return;
+      if (typeof simulador.limpiar === 'function') simulador.limpiar(eventId);
+      notificarCambioSimulacion();
+      renderPanelApuestas();
+      actualizarFilasSimuladas();
+      mostrarToast('🧹 Simulación reiniciada en este partido');
+    }
+
+    async function actualizarLibro() {
+      if (!eventId) return;
+      const seleccion = [eventId, ladoActual, fixtureSeleccionado];
+      const version = versionLibro;
+      const solicitud = ++solicitudLibro;
+      try {
+        const query = new URLSearchParams({ eventId: eventId, lado: ladoActual, ...(modoReal ? { modo: 'REAL' } : {}) }).toString();
+        const res = await fetch('/api/libro?' + query + (fixtureSeleccionado ? '&fixtureId=' + encodeURIComponent(fixtureSeleccionado) : ''));
+        const data = await res.json();
+        if (version !== versionLibro || solicitud < ultimaRespuestaLibro || seleccion[0] !== eventId || seleccion[1] !== ladoActual || seleccion[2] !== fixtureSeleccionado) return;
+        ultimaRespuestaLibro = solicitud;
+        if (!res.ok) {
+          limpiarLibro();
+          setTxt('sbLiga', data.mensaje || 'Mercado no disponible');
+          return;
+        }
+
+        if (Number(data.simResetTs) > (resetsSimAplicados.get(eventId) || 0)) {
+          resetsSimAplicados.set(eventId, Number(data.simResetTs));
+          if (data.simResetTs > 0 && simulador.listar(eventId).length > 0 && typeof simulador.limpiar === 'function') {
+            simulador.limpiar(eventId);
+            guardarOrdenesSimLocal();
+            renderPanelApuestas();
+          }
+        }
+
+        if (data.liveInfo) {
+          const info = data.liveInfo;
+          setTxt('sbLiga', info.liga || 'FÚTBOL');
+          const prefijo = { HT: 'DESCANSO', FT: 'FINAL', AET: 'FINAL', PEN: 'FINAL' }[info.estado]
+            || (info.referencial ? 'REF.' : 'LIVE');
+          setTxt('sbMinuto', Number.isFinite(info.minuto) ? `${prefijo} ${info.minuto}′` : typeof info.minuto === 'string' ? info.minuto : '—');
+          setTxt('sbMarcador', (info.golesL ?? '—') + ' - ' + (info.golesV ?? '—'));
+          pintarEquipo('sbLocal', info.local || 'Local', info.amarillasL, info.rojasL);
+          pintarEquipo('sbVisita', info.visita || 'Visita', info.amarillasV, info.rojasV);
+
+          setTxt('tabH', info.local || 'Local');
+          setTxt('tabA', info.visita || 'Visita');
+
+          pintarTimeline(info);
+        }
+
+        const sbPoly = document.getElementById('sbPoly');
+        if (sbPoly) {
+          if (data.polymarket) {
+            const p = data.polymarket;
+            sbPoly.textContent = `Polymarket WS · 1: ${p.local ?? '—'} · X: ${p.empate ?? '—'} · 2: ${p.visita ?? '—'}`;
+            sbPoly.hidden = false;
+          } else {
+            sbPoly.hidden = true;
+            sbPoly.textContent = '';
+          }
+        }
+
+        const filas = Array.isArray(data.filas) ? data.filas : [];
+        if (modoReal) {
+          realBalance = data.balance ?? '--';
+          realMatched = Array.isArray(data.matched) ? data.matched : [];
+          realUnmatched = Array.isArray(data.unmatched) ? data.unmatched : [];
+          actualizarIndicadorModo();
+          renderPanelApuestas();
+          sincronizarPosicionServidor();
+        }
+        const liquidez = filas.length ? simulador.actualizarLiquidez(eventId, ladoActual, new Map(filas.flatMap(f => [
+          [`for:${Number(f.cuota)}`, Number(f.backLiq)], [`against:${Number(f.cuota)}`, Number(f.layLiq)]
+        ]))) : null;
+        libroSimulado = liquidez ? { eventId, lado: ladoActual, ts: Date.now(), liquidez: liquidez.restante } : null;
+        if (!modoReal && liquidez?.ejecutado > 0) {
+          renderPanelApuestas();
+          if (typeof notificarCambioSimulacion === 'function') notificarCambioSimulacion();
+          mostrarToast(`SIM · Pendientes ejecutadas: ${liquidez.ejecutado.toFixed(2)} USDT virtuales`);
+        }
+        const maxLiq = Math.max(1, ...filas.map(f => Math.max(f.backLiq || 0, f.layLiq || 0)));
+        const tbody = document.getElementById('tablaEscalera');
+        if (!tbody) return;
+        tbody.innerHTML = '';
+
+        let filaCruceEl = null;
+
+        filas.forEach(function(f) {
+          const tr = document.createElement('tr');
+           Object.assign(tr.dataset, { eventId, lado: ladoActual, cuota: Number(f.cuota) });
+          const liqTotal = (f.backLiq || 0) + (f.layLiq || 0);
+          const anchoBar = liqTotal > 0 ? Math.max(8, Math.min(100, Math.round((liqTotal / maxLiq) * 100))) : 0;
+
+          if (!filaCruceEl && f.backLiq > 0) filaCruceEl = tr;
+
+          const claseBack = f.backLiq > 0 ? 'col-back con-liq' : 'col-back';
+          const claseLay = f.layLiq > 0 ? 'col-lay con-liq' : 'col-lay';
+          const textoBack = f.backLiq > 0 ? ('$' + f.backLiq) : '';
+          const textoLay = f.layLiq > 0 ? ('$' + f.layLiq) : '';
+
+          tr.innerHTML =
+            '<td class="col-chart">' + (anchoBar > 0 ? '<div class="bar-vol" style="width:' + anchoBar + '%"></div>' : '') + '</td>' +
+            '<td class="col-hedge">-</td>' +
+            '<td class="' + claseBack + '">' + textoBack + '</td>' +
+            '<td class="col-odd">' + Number(f.cuota).toFixed(2) + '</td>' +
+            '<td class="' + claseLay + '">' + textoLay + '</td>' +
+             '<td class="col-unm"></td>';
+           for (const [selector, tipo, etiqueta] of [['.col-back', 'for', 'BACK'], ['.col-lay', 'against', 'LAY']]) {
+             const celda = tr.querySelector(selector);
+             const boton = document.createElement('button');
+             boton.type = 'button';
+             boton.style.cssText = 'width:100%;min-height:24px;background:transparent;border:0;color:inherit;cursor:pointer';
+             boton.textContent = celda.textContent || '·';
+             boton.setAttribute('aria-label', `Simular ${etiqueta} a ${f.cuota}`);
+             boton.onclick = () => enviarOrden(tipo, Number(f.cuota), celda);
+             celda.replaceChildren(boton);
+           }
+           tbody.appendChild(tr);
+        });
+         actualizarFilasSimuladas();
+
+             const filasArr = Array.from(tbody.children);
+     const idxAzul = filaCruceEl ? filasArr.indexOf(filaCruceEl) : -1;
+     const idxCentro = idxAzul > 3 ? idxAzul - 3 : (idxAzul >= 0 ? idxAzul : filasArr.findIndex(tr => tr.children?.item(3)?.innerText === '2.50'));
+     const targetFila = filasArr.at(idxCentro);
+
+     if (debeCentrar && targetFila) {
+       const cont = document.getElementById('contenedorTabla');
+       if (cont) cont.scrollTop = targetFila.offsetTop - (cont.clientHeight / 2);
+       debeCentrar = false;
+     }
+
+      } catch (e) {
+        if (version !== versionLibro || solicitud < ultimaRespuestaLibro) return;
+        ultimaRespuestaLibro = solicitud;
+        libroSimulado = null;
+        mostrarToast('Error tabla: ' + e.message);
+      }
+    }
+
+ async function iniciarTerminal() {
+   if (entradaCatalogo) await toggleMenu(true);
+   else {
+     await cargarListaMercados('', true);
+     if (!eventId) await toggleMenu(true);
+   }
+   await actualizarLibro();
+   setInterval(actualizarLibro, 1500);
+ }
+ iniciarTerminal();
+
+  </script>
+</body>
+</html>

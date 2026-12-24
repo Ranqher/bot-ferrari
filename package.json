@@ -1,0 +1,27 @@
+{
+  "name": "bot-ferrari",
+  "version": "1.0.0",
+  "description": "",
+  "main": "bot.js",
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "scripts": {
+    "start": "node bot.js",
+    "start:tunnel": "node iniciar.js",
+    "test": "node --test *.test.js"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "dependencies": {
+    "axios": "^1.21.1",
+    "express": "^5.3.0",
+    "fastest-levenshtein": "^1.0.16",
+    "fuse.js": "^7.5.0",
+    "impit": "^0.14.9",
+    "node-telegram-bot-api": "^0.66.0",
+    "ws": "^8.23.0"
+  }
+}
